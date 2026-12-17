@@ -321,9 +321,12 @@ module tb;
   // Check that if the modelled EDN requests are matching with the requests from DUT
   `ASSERT(MatchingReqRND_A, dut.u_otbn_core.edn_rnd_req_o == edn_rnd_req_model, clk, !rst_n)
   // Disable checking URND in the case of Locked status since it's modelling is not exactly accurate
-  // for that state.
+  // for that state. The model also requests a second seed at the end of a locking secure wipe, which
+  // only has a single round.
   // TODO (#15710): Fix modelling of URND in the locked state.
-  `ASSERT(MatchingReqURND_A, dut.u_otbn_core.edn_urnd_o.edn_req == edn_urnd_req_model,
+  `ASSERT(MatchingReqURND_A,
+    dut.u_otbn_core.edn_urnd_o.edn_req != edn_urnd_req_model |->
+      edn_urnd_req_model ##[1:2] (model_if.status == otbn_pkg::StatusLocked),
     clk, !rst_n || model_if.status == otbn_pkg::StatusLocked)
 
   initial begin
